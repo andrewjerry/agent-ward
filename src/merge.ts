@@ -29,6 +29,10 @@ export class WardOverrideViolation extends Error {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 function collectViolations(base: WardSpec, overrides: WardOverrides): string[] {
   const violations: string[] = [];
 
@@ -107,7 +111,11 @@ function collectViolations(base: WardSpec, overrides: WardOverrides): string[] {
   // budget.max_minutes — can only be lower
   if (overrides.budget?.max_minutes !== undefined) {
     const baseLimit = base.budget.maxMinutes;
-    if (baseLimit !== undefined && overrides.budget.max_minutes > baseLimit) {
+    if (!isFiniteNumber(overrides.budget.max_minutes)) {
+      violations.push(
+        `budget.max_minutes: override value ${String(overrides.budget.max_minutes)} must be a finite number`,
+      );
+    } else if (baseLimit !== undefined && (!isFiniteNumber(baseLimit) || overrides.budget.max_minutes > baseLimit)) {
       violations.push(
         `budget.max_minutes: override value ${overrides.budget.max_minutes} exceeds base limit ${baseLimit} — overrides can only lower the budget`,
       );
@@ -116,7 +124,11 @@ function collectViolations(base: WardSpec, overrides: WardOverrides): string[] {
 
   // scheduling.max_follow_ups — can only be lower
   if (overrides.scheduling?.max_follow_ups !== undefined) {
-    if (overrides.scheduling.max_follow_ups > base.scheduling.maxFollowUps) {
+    if (!isFiniteNumber(overrides.scheduling.max_follow_ups)) {
+      violations.push(
+        `scheduling.max_follow_ups: override value ${String(overrides.scheduling.max_follow_ups)} must be a finite number`,
+      );
+    } else if (!isFiniteNumber(base.scheduling.maxFollowUps) || overrides.scheduling.max_follow_ups > base.scheduling.maxFollowUps) {
       violations.push(
         `scheduling.max_follow_ups: override value ${overrides.scheduling.max_follow_ups} exceeds base limit ${base.scheduling.maxFollowUps} — overrides can only lower this value`,
       );
@@ -125,7 +137,11 @@ function collectViolations(base: WardSpec, overrides: WardOverrides): string[] {
 
   // scheduling.max_delay_minutes — can only be lower
   if (overrides.scheduling?.max_delay_minutes !== undefined) {
-    if (overrides.scheduling.max_delay_minutes > base.scheduling.maxDelayMinutes) {
+    if (!isFiniteNumber(overrides.scheduling.max_delay_minutes)) {
+      violations.push(
+        `scheduling.max_delay_minutes: override value ${String(overrides.scheduling.max_delay_minutes)} must be a finite number`,
+      );
+    } else if (!isFiniteNumber(base.scheduling.maxDelayMinutes) || overrides.scheduling.max_delay_minutes > base.scheduling.maxDelayMinutes) {
       violations.push(
         `scheduling.max_delay_minutes: override value ${overrides.scheduling.max_delay_minutes} exceeds base limit ${base.scheduling.maxDelayMinutes} — overrides can only lower this value`,
       );
@@ -135,7 +151,11 @@ function collectViolations(base: WardSpec, overrides: WardOverrides): string[] {
   // limits.max_identical_calls — can only be lower
   if (overrides.limits?.max_identical_calls !== undefined) {
     const baseLimit = base.limits?.maxIdenticalCalls;
-    if (baseLimit !== undefined && overrides.limits.max_identical_calls > baseLimit) {
+    if (!isFiniteNumber(overrides.limits.max_identical_calls)) {
+      violations.push(
+        `limits.max_identical_calls: override value ${String(overrides.limits.max_identical_calls)} must be a finite number`,
+      );
+    } else if (baseLimit !== undefined && (!isFiniteNumber(baseLimit) || overrides.limits.max_identical_calls > baseLimit)) {
       violations.push(
         `limits.max_identical_calls: override value ${overrides.limits.max_identical_calls} exceeds base limit ${baseLimit} — overrides can only lower this value`,
       );
@@ -145,7 +165,11 @@ function collectViolations(base: WardSpec, overrides: WardOverrides): string[] {
   // limits.max_total_calls — can only be lower
   if (overrides.limits?.max_total_calls !== undefined) {
     const baseLimit = base.limits?.maxTotalCalls;
-    if (baseLimit !== undefined && overrides.limits.max_total_calls > baseLimit) {
+    if (!isFiniteNumber(overrides.limits.max_total_calls)) {
+      violations.push(
+        `limits.max_total_calls: override value ${String(overrides.limits.max_total_calls)} must be a finite number`,
+      );
+    } else if (baseLimit !== undefined && (!isFiniteNumber(baseLimit) || overrides.limits.max_total_calls > baseLimit)) {
       violations.push(
         `limits.max_total_calls: override value ${overrides.limits.max_total_calls} exceeds base limit ${baseLimit} — overrides can only lower this value`,
       );

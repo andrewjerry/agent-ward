@@ -28,6 +28,10 @@ function hashToolCall(toolName: string, args: Record<string, unknown>): string {
     .digest("hex");
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 /**
  * Per-execution loop guard that detects and blocks runaway tool call cycles.
  *
@@ -62,7 +66,7 @@ export class LoopGuard {
    * Call this BEFORE executing the tool. If the result is "allow" or "warn", call record().
    */
   check(toolName: string, args: Record<string, unknown>): LoopGuardResult {
-    if (this.totalCalls >= this.maxTotalCalls) {
+    if (!isFiniteNumber(this.maxTotalCalls) || !isFiniteNumber(this.totalCalls) || this.totalCalls >= this.maxTotalCalls) {
       return {
         action: "circuit_break",
         message: `Execution circuit breaker tripped: ${this.totalCalls} total tool calls reached the limit of ${this.maxTotalCalls}. Aborting execution.`,
@@ -72,7 +76,7 @@ export class LoopGuard {
     const hash = hashToolCall(toolName, args);
     const nextCount = (this.callCounts.get(hash) ?? 0) + 1;
 
-    if (nextCount >= this.maxIdenticalCalls) {
+    if (!isFiniteNumber(this.maxIdenticalCalls) || !isFiniteNumber(nextCount) || nextCount >= this.maxIdenticalCalls) {
       return {
         action: "block",
         count: nextCount,
@@ -107,7 +111,7 @@ export class LoopGuard {
    */
   recordDenial(): LoopGuardResult | null {
     this.denialCount++;
-    if (this.denialCount >= this.maxDenials) {
+    if (!isFiniteNumber(this.maxDenials) || !isFiniteNumber(this.denialCount) || this.denialCount >= this.maxDenials) {
       return {
         action: "denial_circuit_break",
         denialCount: this.denialCount,

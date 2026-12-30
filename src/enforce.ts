@@ -136,6 +136,10 @@ export function enforceWard(
   return decision;
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
 function enforceWardCore(
   ward: Ward,
   toolName: string,
@@ -145,6 +149,28 @@ function enforceWardCore(
   // 1. Check budget limits (time-only)
   let budgetWarning: string | undefined;
   if (context) {
+    if (ward.budget.maxMinutes !== undefined && !isFiniteNumber(ward.budget.maxMinutes)) {
+      return {
+        action: "deny",
+        reason: `Invalid time budget limit: ${String(ward.budget.maxMinutes)}`,
+        violation: {
+          rule: "budget.maxMinutes",
+          detail: `Time budget limit must be a finite number`,
+        },
+      };
+    }
+
+    if (context.currentMinutes !== undefined && !isFiniteNumber(context.currentMinutes)) {
+      return {
+        action: "deny",
+        reason: `Invalid currentMinutes value: ${String(context.currentMinutes)}`,
+        violation: {
+          rule: "budget.maxMinutes",
+          detail: `currentMinutes must be a finite number`,
+        },
+      };
+    }
+
     if (
       ward.budget.maxMinutes !== undefined &&
       context.currentMinutes !== undefined &&
@@ -332,8 +358,19 @@ function enforceScheduling(ward: Ward, args: Record<string, unknown>): WardDecis
     };
   }
 
-  // Validate delay is within bounds
-  if (effectiveDelay < scheduling.minDelayMinutes) {
+  // Validate delay is a finite number within bounds (fail closed on NaN/Infinity)
+  if (!isFiniteNumber(effectiveDelay)) {
+    return {
+      action: "deny",
+      reason: `Invalid scheduling delay: ${String(effectiveDelay)}`,
+      violation: {
+        rule: "scheduling.delay",
+        detail: `effectiveDelay must be a finite number`,
+      },
+    };
+  }
+
+  if (!isFiniteNumber(scheduling.minDelayMinutes) || effectiveDelay < scheduling.minDelayMinutes) {
     return {
       action: "deny",
       reason: `Delay ${Math.round(effectiveDelay)} minutes is below minimum ${scheduling.minDelayMinutes} minutes`,
@@ -344,7 +381,7 @@ function enforceScheduling(ward: Ward, args: Record<string, unknown>): WardDecis
     };
   }
 
-  if (effectiveDelay > scheduling.maxDelayMinutes) {
+  if (!isFiniteNumber(scheduling.maxDelayMinutes) || effectiveDelay > scheduling.maxDelayMinutes) {
     return {
       action: "deny",
       reason: `Delay ${Math.round(effectiveDelay)} minutes exceeds maximum ${scheduling.maxDelayMinutes} minutes`,
@@ -423,7 +460,9 @@ function matchesTriggerPattern(
     if (!toolName.startsWith("shell")) return false;
     const shellPattern = pattern.slice(6);
     const command = (args.command as string) ?? "";
-    return matchWildcard(shellPattern, command);
+    if (matchWildcard(shellPattern, command)) return true;
+    const lines = command.split(/\r?\n|\r/).filter((line) => line.trim().length > 0);
+    return lines.some((line) => matchWildcard(shellPattern, line.trim()));
   }
 
   // Tool name patterns with wildcards
@@ -431,11 +470,12 @@ function matchesTriggerPattern(
 }
 
 /**
- * Simple wildcard matching: * matches any characters.
+ * Simple wildcard matching: * matches any characters (including newlines via /s).
  */
 function matchWildcard(pattern: string, value: string): boolean {
   const regex = new RegExp(
     "^" + pattern.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$",
+    "s",
   );
   return regex.test(value);
 }

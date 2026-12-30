@@ -139,12 +139,12 @@ describe("signWard / verifyWard", () => {
     ).rejects.toThrow();
   });
 
-  it("throws on invalid public key", async () => {
+  it("returns false on invalid public key", async () => {
     const { privateKeyBase64 } = makeTestKeyPair();
     const sig = await signWard("wrd_test", minimalSpec as WardSpec, privateKeyBase64);
     await expect(
       verifyWard("wrd_test", minimalSpec as WardSpec, sig, "not-valid-base64!!!"),
-    ).rejects.toThrow();
+    ).resolves.toBe(false);
   });
 });
 
@@ -215,7 +215,7 @@ describe("verifyWard — dual-key rotation", () => {
     expect(valid).toBe(true);
   });
 
-  it("throws on invalid previous public key when primary also fails", async () => {
+  it("returns false on invalid previous public key when primary also fails", async () => {
     const primary = makeTestKeyPair();
     const unrelated = makeTestKeyPair();
     const sig = await signWard("wrd_test", minimalSpec as WardSpec, unrelated.privateKeyBase64);
@@ -227,7 +227,7 @@ describe("verifyWard — dual-key rotation", () => {
         primary.publicKeyBase64,
         "not-valid-base64!!!",
       ),
-    ).rejects.toThrow();
+    ).resolves.toBe(false);
   });
 });
 

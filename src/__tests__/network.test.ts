@@ -34,12 +34,26 @@ describe("validateNetworkDomain", () => {
     expect(validateNetworkDomain(policy, "API.GITHUB.COM")).toBeNull();
   });
 
-  it("always allows localhost", () => {
-    expect(validateNetworkDomain(policy, "localhost")).toBeNull();
-    expect(validateNetworkDomain(policy, "127.0.0.1")).toBeNull();
+  it("denies localhost and 127.0.0.1 by default under denyAll", () => {
+    expect(validateNetworkDomain(policy, "localhost")).not.toBeNull();
+    expect(validateNetworkDomain(policy, "127.0.0.1")).not.toBeNull();
   });
 
-  it("allows everything when denyAll is false", () => {
+  it("allows localhost when allowLocalhost is explicitly true", () => {
+    const localPolicy: NetworkPolicy = { ...policy, allowLocalhost: true };
+    expect(validateNetworkDomain(localPolicy, "localhost")).toBeNull();
+    expect(validateNetworkDomain(localPolicy, "127.0.0.1")).toBeNull();
+  });
+
+  it("rejects @, whitespace, control characters, and trailing dots", () => {
+    expect(validateNetworkDomain(policy, "api.github.com@evil.com")).not.toBeNull();
+    expect(validateNetworkDomain(policy, "api.github.com ")).not.toBeNull();
+    expect(validateNetworkDomain(policy, "api.github.com\r\n")).not.toBeNull();
+    expect(validateNetworkDomain(policy, "api.github.com\x00")).not.toBeNull();
+    expect(validateNetworkDomain(policy, "api.github.com.")).not.toBeNull();
+  });
+
+  it("allows everything valid when denyAll is false", () => {
     const monitorPolicy: NetworkPolicy = { allowedDomains: [], denyAll: false };
     expect(validateNetworkDomain(monitorPolicy, "anything.evil.com")).toBeNull();
   });
@@ -90,6 +104,13 @@ describe("extractDomainFromArgs", () => {
 
   it("strips port from domain parameter", () => {
     expect(extractDomainFromArgs({ domain: "api.github.com:443" })).toBe("api.github.com");
+  });
+
+  it("preserves malformed domain so validateNetworkDomain rejects it", () => {
+    expect(extractDomainFromArgs({ domain: "api.github.com@evil.com" })).toBe(
+      "api.github.com@evil.com",
+    );
+    expect(extractDomainFromArgs({ domain: "api.github.com." })).toBe("api.github.com.");
   });
 });
 

@@ -15,6 +15,7 @@ export const ApprovalTriggerSchema = z.object({
 export const NetworkPolicySchema = z.object({
   allowedDomains: z.array(z.string()),
   denyAll: z.boolean().default(true),
+  allowLocalhost: z.boolean().optional(),
 });
 
 export const BudgetSchema = z.object({
@@ -32,6 +33,7 @@ export const ShellPolicySchema = z.object({
   enabled: z.boolean(),
   allowedCommands: z.array(z.string()).optional(),
   blockedCommands: z.array(z.string()).optional(),
+  allowChaining: z.boolean().optional(),
 });
 
 export const FilesystemPolicySchema = z.object({

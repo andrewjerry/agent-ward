@@ -108,20 +108,28 @@ export async function verifyWard(
 
   const sig = Buffer.from(signatureHex, "hex");
 
-  const primaryKey = createPublicKey({
-    key: Buffer.from(publicKeyBase64, "base64"),
-    format: "der",
-    type: "spki",
-  });
-  if (verify(null, material, primaryKey, sig)) return true;
-
-  if (previousPublicKeyBase64) {
-    const prevKey = createPublicKey({
-      key: Buffer.from(previousPublicKeyBase64, "base64"),
+  try {
+    const primaryKey = createPublicKey({
+      key: Buffer.from(publicKeyBase64, "base64"),
       format: "der",
       type: "spki",
     });
-    return verify(null, material, prevKey, sig);
+    if (verify(null, material, primaryKey, sig)) return true;
+  } catch {
+    // Malformed primary public key - fall through to previous key or return false.
+  }
+
+  if (previousPublicKeyBase64) {
+    try {
+      const prevKey = createPublicKey({
+        key: Buffer.from(previousPublicKeyBase64, "base64"),
+        format: "der",
+        type: "spki",
+      });
+      return verify(null, material, prevKey, sig);
+    } catch {
+      return false;
+    }
   }
 
   return false;

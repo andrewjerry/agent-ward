@@ -932,4 +932,46 @@ describe("permissive ward enforcement", () => {
     const result = enforceWard(ward, "writeFile", { path: "/workspace/output.txt" });
     expect(result.action).toBe("allow");
   });
+
+  it("matches multiline shell commands against shell approval triggers", () => {
+    const ward = createDefaultPermissiveWard("w1", "user");
+    ward.approvalTriggers = [{ pattern: "shell:rm *", requireApproval: true }];
+
+    const single = enforceWard(ward, "shell", { command: "rm temp.txt\necho done" });
+    expect(single.action).toBe("require_approval");
+
+    const secondLine = enforceWard(ward, "shell", { command: "echo start\nrm -f temp.txt" });
+    expect(secondLine.action).toBe("require_approval");
+  });
+
+  it("fails closed on NaN and Infinity budget and scheduling bounds", () => {
+    const ward = createDefaultPermissiveWard("w1", "user");
+    expect(enforceWard(ward, "github_list_repos", {}, { currentMinutes: Number.NaN }).action).toBe(
+      "deny",
+    );
+    expect(
+      enforceWard(ward, "github_list_repos", {}, { currentMinutes: Number.POSITIVE_INFINITY })
+        .action,
+    ).toBe("deny");
+
+    ward.scheduling = {
+      enabled: true,
+      maxFollowUps: 10,
+      maxDelayMinutes: 60,
+      minDelayMinutes: 5,
+      allowAbsoluteTime: false,
+    };
+    expect(
+      enforceWard(ward, "schedule_followup", {
+        delayMinutes: Number.NaN,
+        journal: { goal: "g", lastAction: "a", currentState: "s", nextStep: "n" },
+      }).action,
+    ).toBe("deny");
+    expect(
+      enforceWard(ward, "schedule_followup", {
+        delayMinutes: Number.POSITIVE_INFINITY,
+        journal: { goal: "g", lastAction: "a", currentState: "s", nextStep: "n" },
+      }).action,
+    ).toBe("deny");
+  });
 });

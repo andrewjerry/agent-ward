@@ -363,4 +363,18 @@ describe("validateWardOverrides", () => {
     expect(result.valid).toBe(false);
     expect(result.violations.some((v) => /jira/i.test(v))).toBe(true);
   });
+
+  it("rejects NaN and Infinity in numeric override bounds", () => {
+    const base = makeBaseWard();
+    expect(validateWardOverrides(base, { budget: { max_minutes: Number.NaN } }).valid).toBe(false);
+    expect(
+      validateWardOverrides(base, { budget: { max_minutes: Number.POSITIVE_INFINITY } }).valid,
+    ).toBe(false);
+    expect(
+      validateWardOverrides(base, { scheduling: { max_follow_ups: Number.NaN } }).valid,
+    ).toBe(false);
+    expect(
+      validateWardOverrides(base, { limits: { max_total_calls: Number.POSITIVE_INFINITY } }).valid,
+    ).toBe(false);
+  });
 });
