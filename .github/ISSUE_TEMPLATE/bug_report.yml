@@ -1,0 +1,34 @@
+name: Bug Report
+description: Report a defect or unexpected policy behavior
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Minimal code, policy JSON, or CLI command to reproduce the issue.
+      placeholder: |
+        1. Create policy ...
+        2. Run ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime and OS version
+      placeholder: "Node 22.14.0, macOS 15.3 / Ubuntu 24.04"
+    validations:
+      required: true
