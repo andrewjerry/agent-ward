@@ -1,5 +1,5 @@
 {
-  "name": "agent-ward",
+  "name": "@ajerry/agent-ward",
   "version": "0.0.0",
   "description": "Ed25519-signed capability policy engine, monotonic overrides, and runaway-loop guard for autonomous AI agents.",
   "license": "Apache-2.0",
@@ -24,7 +24,7 @@
     "node": ">=22.0.0"
   },
   "bin": {
-    "agent-ward": "./dist/cli.js"
+    "agent-ward": "dist/cli.js"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -44,7 +44,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src examples",
     "test": "vitest run",

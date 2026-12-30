@@ -10,12 +10,12 @@ Ed25519-signed capability policy engine, monotonic override merger, and runaway-
 ## Quickstart
 
 ```bash
-npm install agent-ward
+npm install @ajerry/agent-ward
 ```
 
 ```js
 import { generateKeyPairSync } from "node:crypto";
-import { WardSchema, enforceWard, signWard, verifyWard } from "agent-ward";
+import { WardSchema, enforceWard, signWard, verifyWard } from "@ajerry/agent-ward";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const priv = privateKey.export({ type: "pkcs8", format: "der" }).toString("base64");
@@ -52,7 +52,7 @@ loop-guard call 3: block
 Optional AI SDK adapter (structural typing, no runtime dependency on `ai`):
 
 ```js
-import { stripExecute, createGuardedTools } from "agent-ward/ai-sdk";
+import { stripExecute, createGuardedTools } from "@ajerry/agent-ward/ai-sdk";
 ```
 
 CLI:
