@@ -1,7 +1,7 @@
 # agent-ward
 
 [![CI](https://github.com/andrewjerry/agent-ward/actions/workflows/ci.yml/badge.svg)](https://github.com/andrewjerry/agent-ward/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/andrewjerry/agent-ward)](https://github.com/andrewjerry/agent-ward/releases)
+[![npm](https://img.shields.io/npm/v/%40ajerry%2Fagent-ward)](https://www.npmjs.com/package/@ajerry/agent-ward)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Node 22+](https://img.shields.io/badge/node-22%2B-339933.svg)](package.json)
 
@@ -83,6 +83,20 @@ Out of scope:
 - **Closed-world constraints:** If a capability declares non-empty `constraints` without a registered validator, `validateConstraints` denies the call rather than silently ignoring it.
 - **Shell, path, and network hardening:** Multiline shell commands are checked line by line and control/chaining operators (`;`, `&&`, `||`, `|`, backticks, `$(`, `<`, `>`, `&`) are rejected under `allowedCommands` unless `allowChaining: true` is set. Filesystem paths are normalized with `path.posix.normalize()` before checking `blockedPaths`. Loopback (`localhost`, `127.0.0.1`) requires explicit `allowLocalhost: true` under `denyAll: true`.
 - **Finite numeric bounds and monotonic overrides:** `mergeWardOverrides`, `enforceWard`, and `LoopGuard` fail closed on `NaN`/`Infinity` and reject overrides that widen any capability, domain, shell flag, write permission, or limit.
+
+## Companion Stack
+
+`agent-ward` is the policy plane of a 3-layer agent runtime stack:
+
+```mermaid
+flowchart LR
+  A["1. Policy Plane: agent-ward"] --> B["2. Egress Plane: agent-egress-proxy"]
+  B --> C["3. Runtime Verification: agent-sandbox-verify"]
+```
+
+- [`agent-ward`](https://github.com/andrewjerry/agent-ward) (`@ajerry/agent-ward`): Ed25519-signed capability policies, monotonic overrides, and `LoopGuard`.
+- [`agent-egress-proxy`](https://github.com/andrewjerry/agent-egress-proxy): UID-scoped IPv4/IPv6 `iptables`, DNS-pinned egress allowlists, and late-bound `/_proxy/` credential injection.
+- [`agent-sandbox-verify`](https://github.com/andrewjerry/agent-sandbox-verify): In-container runtime checks for filesystem confinement, env scrubbing, egress policy, and SARIF reporting.
 
 ## Status
 
