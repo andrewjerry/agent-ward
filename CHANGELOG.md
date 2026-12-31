@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/andrewjerry/agent-ward/compare/v0.1.0...v0.1.1) (2026-12-31)
+
+
+### Features
+
+* **cli:** add agent-ward check subcommand for evaluating tool calls ([3a2ec5e](https://github.com/andrewjerry/agent-ward/commit/3a2ec5e62b87ae4189aec279666849356039398f))
+
 ## 0.1.0 (2026-12-30)
 
 
