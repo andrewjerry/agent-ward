@@ -77,6 +77,7 @@ describe("agent-ward CLI", () => {
     expect(res.stdout).toContain("verify");
     expect(res.stdout).toContain("validate");
     expect(res.stdout).toContain("diff");
+    expect(res.stdout).toContain("check");
   });
 
   it("keygen outputs JSON to stdout and writes 0600 private key with --out-dir", () => {
@@ -201,5 +202,87 @@ describe("agent-ward CLI", () => {
     expect(textRes.status).toBe(0);
     expect(textRes.stdout).toContain("get_pr");
     expect(textRes.stdout).toContain("example.com");
+  });
+
+  it("check returns exit 0 (allow), exit 1 (deny), exit 2 (require_approval), and supports --json", () => {
+    const checkWardPath = join(tmpDir, "check-ward.json");
+    writeFileSync(
+      checkWardPath,
+      JSON.stringify(
+        {
+          ...baseSpec,
+          capabilities: [{ service: "github", actions: ["list_repos", "create_pr"] }],
+          approvalTriggers: [
+            { pattern: "github_create_pr", requireApproval: true },
+          ],
+        },
+        null,
+        2,
+      ),
+    );
+
+    const allowRes = runCli(["check", checkWardPath, "github_list_repos", "{}"]);
+    expect(allowRes.status).toBe(0);
+    expect(allowRes.stdout.trim()).toBe("allow");
+
+    const allowJson = runCli(["check", checkWardPath, "github_list_repos", "{}", "--json"]);
+    expect(allowJson.status).toBe(0);
+    const allowDecision = JSON.parse(allowJson.stdout) as { action: string; reason: string };
+    expect(allowDecision.action).toBe("allow");
+    expect(typeof allowDecision.reason).toBe("string");
+
+    const denyRes = runCli([
+      "check",
+      checkWardPath,
+      "shell",
+      JSON.stringify({ command: "echo hi" }),
+    ]);
+    expect(denyRes.status).toBe(1);
+    expect(denyRes.stdout.trim()).toMatch(/^deny: /);
+
+    const denyJson = runCli([
+      "check",
+      checkWardPath,
+      "shell",
+      JSON.stringify({ command: "echo hi" }),
+      "--json",
+    ]);
+    expect(denyJson.status).toBe(1);
+    const denyDecision = JSON.parse(denyJson.stdout) as {
+      action: string;
+      reason: string;
+      violation: { rule: string; detail: string };
+    };
+    expect(denyDecision.action).toBe("deny");
+    expect(denyDecision.violation.rule).toBeTruthy();
+
+    const approvalRes = runCli([
+      "check",
+      checkWardPath,
+      "github_create_pr",
+      JSON.stringify({ title: "test" }),
+    ]);
+    expect(approvalRes.status).toBe(2);
+    expect(approvalRes.stdout.trim()).toMatch(/^require_approval: /);
+
+    const approvalJson = runCli([
+      "check",
+      checkWardPath,
+      "github_create_pr",
+      JSON.stringify({ title: "test" }),
+      "--json",
+    ]);
+    expect(approvalJson.status).toBe(2);
+    const approvalDecision = JSON.parse(approvalJson.stdout) as {
+      action: string;
+      reason: string;
+      details: { trigger: string; toolName: string };
+    };
+    expect(approvalDecision.action).toBe("require_approval");
+    expect(approvalDecision.details.toolName).toBe("github_create_pr");
+
+    const badArgs = runCli(["check", checkWardPath, "github_list_repos", "[]"]);
+    expect(badArgs.status).toBe(1);
+    expect(badArgs.stderr).toContain("plain object");
   });
 });

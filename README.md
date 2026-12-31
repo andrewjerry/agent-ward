@@ -63,7 +63,10 @@ agent-ward sign <ward-id> <spec.json> --key <key-file-or-base64> [--prefix <doma
 agent-ward verify <ward-id> <spec.json> --sig <hex> --pub <key-file-or-base64> [--prev-pub <key-file-or-base64>] [--prefix <domainPrefix>]
 agent-ward validate <ward.json>
 agent-ward diff <old-spec.json> <new-spec.json> [--json] [--no-color]
+agent-ward check <ward.json> <tool> '<argsJson>' [--json]
 ```
+
+`check` evaluates a tool call against `<ward.json>`, prints `allow`, `deny: <reason>`, or `require_approval: <reason>` (or the structured decision object with `--json`), and exits `0` for `allow`, `1` for `deny`, or `2` for `require_approval`.
 
 ## Scope
 

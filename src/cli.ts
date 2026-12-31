@@ -3,11 +3,12 @@ import { generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { diffWardSpecs, formatWardDiff } from "./diff.js";
-import { WardSpecSchema } from "./schema.js";
+import { enforceWard } from "./enforce.js";
+import { WardSchema, WardSpecSchema } from "./schema.js";
 import { DEFAULT_DOMAIN_PREFIX, signWard, verifyWard } from "./signing.js";
 import { validateWard } from "./validate.js";
 
-const USAGE = `agent-ward — Ed25519 capability policy CLI
+const USAGE = `agent-ward - Ed25519 capability policy CLI
 
 Usage:
   agent-ward keygen [--out-dir <dir>]
@@ -15,6 +16,7 @@ Usage:
   agent-ward verify <ward-id> <spec.json> --sig <hex> --pub <key-file-or-base64> [--prev-pub <key-file-or-base64>] [--prefix <domainPrefix>]
   agent-ward validate <ward.json>
   agent-ward diff <old-spec.json> <new-spec.json> [--json] [--no-color]
+  agent-ward check <ward.json> <tool> '<argsJson>' [--json]
 `;
 
 function getFlag(args: string[], name: string): string | undefined {
@@ -162,6 +164,38 @@ async function main(): Promise<void> {
       const output = formatWardDiff(diff, { json, color });
       if (output) {
         process.stdout.write(output + "\n");
+      }
+      return;
+    }
+
+    case "check": {
+      const wardPath = args[1];
+      const tool = args[2];
+      const argsJsonRaw = args[3];
+      if (!wardPath || !tool || argsJsonRaw === undefined) {
+        throw new Error("Usage: agent-ward check <ward.json> <tool> '<argsJson>' [--json]");
+      }
+      const rest = args.slice(4);
+      const json = rest.includes("--json");
+      const ward = WardSchema.parse(readJsonFile(wardPath));
+      const parsedArgs: unknown = JSON.parse(argsJsonRaw);
+      if (typeof parsedArgs !== "object" || parsedArgs === null || Array.isArray(parsedArgs)) {
+        throw new Error("Tool args JSON must be a non-null plain object");
+      }
+      const decision = enforceWard(ward, tool, parsedArgs as Record<string, unknown>);
+      if (json) {
+        process.stdout.write(JSON.stringify(decision, null, 2) + "\n");
+      } else if (decision.action === "allow") {
+        process.stdout.write("allow\n");
+      } else {
+        process.stdout.write(`${decision.action}: ${decision.reason}\n`);
+      }
+      if (decision.action === "allow") {
+        process.exitCode = 0;
+      } else if (decision.action === "deny") {
+        process.exitCode = 1;
+      } else {
+        process.exitCode = 2;
       }
       return;
     }
